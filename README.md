@@ -13,6 +13,8 @@
 
 Статусы заказа: `принят`, `выполняется`, `завершён`, `отменён`. Завершённый заказ обязан иметь фактическую дату завершения, остальные — нет (ограничение `chk_orders_completed`).
 
+### Основные параметры базы
+
 | Параметр | Значение |
 |---|---|
 | СУБД | PostgreSQL 16 (все скрипты проверены на 16.15) |
@@ -24,6 +26,7 @@
 | Клиент | psql (команды ниже); pgAdmin/DBeaver — для просмотра |
 
 ## Структура репозитория
+
 ```text
 UP_11_01_Verdiev/
 ├── README.md                    — это описание
@@ -55,8 +58,8 @@ UP_11_01_Verdiev/
 │   ├── roles_check.txt          — разрешённые и запрещённые операции ролей
 │   └── restore_check.txt        — резервное копирование и восстановление
 └── backup/
-    └── database.dump            — резервная копия (pg_dump, custom-формат)
-
+    └── database.dump            — резервная копия (pg_dump, custom-формат) 
+Порядок развёртывания:
 # 1. База данных — в служебной базе postgres, вне транзакции
 psql -h localhost -U <владелец> -d postgres -v ON_ERROR_STOP=1 -f sql/01_create_database.sql
 
@@ -65,7 +68,7 @@ psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_ST
 
 # 3. Основной набор данных (20 клиентов, 30 устройств, 5 сотрудников, 10 услуг, 50 заказов, 100 позиций)
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/03_seed.sql
-
+Запросы и транзакции:
 # Q01–Q10
 psql -h localhost -U <владелец> -d verdiev_service_center -e -f sql/04_queries.sql
 
@@ -80,31 +83,33 @@ psql -h localhost -U <владелец> -d verdiev_service_center -e -f tests/01
 # Нагрузочный набор: +2 000 клиентов, +3 000 устройств, +10 000 заказов, ~20 000 позиций
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/06_benchmark_data.sql
 
-
 # Планы ДО индексов
 psql -h localhost -U <владелец> -d verdiev_service_center -f tests/explain_queries.sql > evidence/plans_before.txt
 
 # Индексы I01–I03
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/07_indexes.sql
 
-
 # Планы ПОСЛЕ индексов
 psql -h localhost -U <владелец> -d verdiev_service_center -f tests/explain_queries.sql > evidence/plans_after.txt 
 
-Роли и права:
+### Созданные индексы
+
+| Индекс | Поля | Назначение | Запрос |
+|---|---|---|---|
+| I01 `idx_order_items_order_id` | `order_items(order_id)` | внешний ключ, соединение заказов и позиций | Q05, Q07, Q10 |
+| I02 `idx_orders_receive_date` | `orders(receive_date)` | поиск заказов за период | Q01, Q10 |
+| I03 `idx_orders_status_date` | `orders(status, receive_date)` | активные заказы за период с сортировкой по дате | Q01, Q08 |
+
+Роли и правa:
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/08_roles.sql
 
-Индекс	Поля	Назначение	Запрос
-I01 idx_order_items_order_id	order_items(order_id)	внешний ключ, соединение заказов и позиций	Q05, Q07, Q10
-I02 idx_orders_receive_date	orders(receive_date)	поиск заказов за период	Q01, Q10
-I03 idx_orders_status_date	orders(status, receive_date)	активные заказы за период с сортировкой по дате	Q01, Q08
+### Матрица прав доступа
 
-
-Роль	Права
-владелец	владеет объектами, DDL, управление правами, резервное копирование
-verdiev_operator (LOGIN)	CONNECT, USAGE схемы, SELECT всех таблиц, INSERT/UPDATE orders и order_items, USAGE последовательностей; без DELETE, DDL, изменения справочников
-verdiev_observer (LOGIN)	CONNECT, USAGE схемы, SELECT всех таблиц; без изменений
-
+| Роль | Права |
+|---|---|
+| владелец | владеет объектами, DDL, управление правами, резервное копирование |
+| `verdiev_operator` (LOGIN) | CONNECT, USAGE схемы, SELECT всех таблиц, INSERT/UPDATE orders и order_items, USAGE последовательностей; без DELETE, DDL, изменения справочников |
+| `verdiev_observer` (LOGIN) | CONNECT, USAGE схемы, SELECT всех таблиц; без изменений |
 Резервное копирование и восстановление:
 # Резервная копия структуры и данных
 pg_dump -h localhost -U <владелец> -d verdiev_service_center -Fc -f backup/database.dump
