@@ -79,7 +79,6 @@ psql -h localhost -U <владелец> -d verdiev_service_center -e -f sql/05_d
 # Негативные проверки ограничений
 psql -h localhost -U <владелец> -d verdiev_service_center -e -f tests/01_constraints_check.sql
 
-Нагрузочные данные, индексы и замеры:
 # Нагрузочный набор: +2 000 клиентов, +3 000 устройств, +10 000 заказов, ~20 000 позиций
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/06_benchmark_data.sql
 
@@ -92,27 +91,21 @@ psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_ST
 # Планы ПОСЛЕ индексов
 psql -h localhost -U <владелец> -d verdiev_service_center -f tests/explain_queries.sql > evidence/plans_after.txt 
 
-### Созданные индексы
-
-| Индекс | Поля | Назначение | Запрос |
-|---|---|---|---|
-| I01 `idx_order_items_order_id` | `order_items(order_id)` | внешний ключ, соединение заказов и позиций | Q05, Q07, Q10 |
-| I02 `idx_orders_receive_date` | `orders(receive_date)` | поиск заказов за период | Q01, Q10 |
-| I03 `idx_orders_status_date` | `orders(status, receive_date)` | активные заказы за период с сортировкой по дате | Q01, Q08 |
+Созданные индексы
+Индекс	Поля	Назначение	Запрос
+I01 idx_order_items_order_id	order_items(order_id)	внешний ключ, соединение заказов и позиций	Q05, Q07, Q10
+I02 idx_orders_receive_date	orders(receive_date)	поиск заказов за период	Q01, Q10
+I03 idx_orders_status_date	orders(status, receive_date)	активные заказы за период с сортировкой по дате
 
 Роли и правa:
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/08_roles.sql
 
-### Матрица прав доступа
-
-| Роль | Права |
-|---|---|
-| владелец | владеет объектами, DDL, управление правами, резервное копирование |
-| `verdiev_operator` (LOGIN) | CONNECT, USAGE схемы, SELECT всех таблиц, INSERT/UPDATE orders и order_items, USAGE последовательностей; без DELETE, DDL, изменения справочников |
-| `verdiev_observer` (LOGIN) | CONNECT, USAGE схемы, SELECT всех таблиц; без изменений |
-Резервное копирование и восстановление:
-# Резервная копия структуры и данных
-pg_dump -h localhost -U <владелец> -d verdiev_service_center -Fc -f backup/database.dump
+Матрица прав доступа
+Роль	Права
+владелец	владеет объектами, DDL, управление правами, резервное копирование
+verdiev_operator (LOGIN)	CONNECT, USAGE схемы, SELECT всех таблиц, INSERT/UPDATE orders и order_items, USAGE последовательностей; без DELETE, DDL, изменения справочников
+verdiev_observer (LOGIN)	CONNECT, USAGE схемы, SELECT всех таблиц; без изменений
+У обеих ролей нет SUPERUSER, CREATEDB, CREATEROLE, REPLICATION, BYPASSRLS, они не наследуют права (NOINHERIT) и не владеют объектами. Права PUBLIC на базу, схему, таблицы и последовательности сняты.
 
 # Восстановление в отдельную тестовую базу
 psql -h localhost -U <владелец> -d postgres -c "CREATE DATABASE verdiev_service_center_restore WITH TEMPLATE = template0 ENCODING = 'UTF8'"
