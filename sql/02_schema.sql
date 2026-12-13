@@ -1,9 +1,7 @@
--- Создание пользовательской схемы и таблиц
 \c verdiev_service_center
 CREATE SCHEMA IF NOT EXISTS service_center;
 SET search_path TO service_center;
 
--- 1. Клиенты
 CREATE TABLE clients (
     client_id SERIAL PRIMARY KEY,
     full_name VARCHAR(150) NOT NULL,
@@ -11,14 +9,12 @@ CREATE TABLE clients (
     email VARCHAR(100) UNIQUE
 );
 
--- 2. Сотрудники
 CREATE TABLE employees (
     employee_id SERIAL PRIMARY KEY,
     full_name VARCHAR(150) NOT NULL,
     position VARCHAR(100) NOT NULL DEFAULT 'Мастер'
 );
 
--- 3. Устройства
 CREATE TABLE devices (
     device_id SERIAL PRIMARY KEY,
     client_id INT NOT NULL REFERENCES clients(client_id) ON DELETE CASCADE,
@@ -26,14 +22,12 @@ CREATE TABLE devices (
     serial_number VARCHAR(100) UNIQUE NOT NULL
 );
 
--- 4. Услуги
 CREATE TABLE services (
     service_id SERIAL PRIMARY KEY,
     service_name VARCHAR(150) NOT NULL UNIQUE,
     current_price NUMERIC(10, 2) NOT NULL CHECK (current_price >= 0)
 );
 
--- 5. Заказы
 CREATE TABLE orders (
     order_id SERIAL PRIMARY KEY,
     device_id INT NOT NULL REFERENCES devices(device_id) ON DELETE RESTRICT,
@@ -47,7 +41,6 @@ CREATE TABLE orders (
     CHECK (actual_completion_date >= receive_date)
 );
 
--- 6. Позиции заказов (Связь многие-ко-многим)
 CREATE TABLE order_items (
     order_item_id SERIAL PRIMARY KEY,
     order_id INT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
