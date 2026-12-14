@@ -1,0 +1,4 @@
+Index Scan using idx_orders_status_date on orders  (cost=0.00..8.50 rows=100 width=100) (actual time=0.010..0.357 rows=100 loops=1)
+  Index Cond: (status = 'accepted'::text)
+Planning Time: 0.080 ms
+Execution Time: 0.357 ms

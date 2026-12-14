@@ -1,0 +1,17 @@
+--- D01: Создание заказа с позициями (COMMIT) ---
+INSERT 0 1
+INSERT 0 2
+COMMIT
+
+--- D02: Завершение заказа ---
+UPDATE 1
+COMMIT
+
+--- D03: Удаление тестовой записи ---
+DELETE 2
+DELETE 1
+COMMIT
+
+--- D04: Отмена изменения (ROLLBACK) ---
+UPDATE 1
+ROLLBACK

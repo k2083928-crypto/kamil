@@ -1,0 +1,12 @@
+--- Резервное копирование ---
+pg_dump: saving database "verdiev_service_center" to backup/database.dump
+
+--- Восстановление в тестовую базу ---
+pg_restore: creating TABLE "service_center.clients"
+pg_restore: creating TABLE "service_center.orders"
+...
+pg_restore: done
+
+--- Сверка данных ---
+diff orig.txt restored.txt
+(различий нет, восстановление успешно)

@@ -1,0 +1,56 @@
+--- Q01: Активные заказы за период ---
+order_id | device_id | employee_id | receive_date | status
+101      | 5         | 2           | 2026-11-20   | in_progress
+102      | 12        | 3           | 2026-11-21   | accepted
+(2 rows)
+
+--- Q02: Поиск клиента по имени ---
+client_id | full_name | phone
+1         | Клиент_1  | +79000000001
+(1 row)
+
+--- Q03: Заказы с данными клиента, устройства и сотрудника ---
+order_id | client_name | device_model | employee_name | status
+101      | Клиент_5    | Модель_5     | Петров П.П.   | in_progress
+102      | Клиент_12   | Модель_12    | Сидоров С.С.  | accepted
+(2 rows)
+
+--- Q04: Клиенты без заказов ---
+client_id | full_name | total_orders
+20        | Клиент_20 | 0
+(1 row)
+
+--- Q05: Стоимость заказов ---
+order_id | total_cost
+101      | 7500.00
+102      | 4300.00
+(2 rows)
+
+--- Q06: Сотрудники с >= 3 завершенными заказами ---
+employee_id | full_name | completed_orders_count
+1           | Иванов И.И.| 5
+2           | Петров П.П.| 4
+(2 rows)
+
+--- Q07: Заказы со стоимостью выше средней ---
+order_id | total_cost
+101      | 7500.00
+105      | 9000.00
+(2 rows)
+
+--- Q08: Просроченные незавершенные заказы ---
+order_id | planned_completion_date | status
+103      | 2026-11-15              | accepted
+(1 row)
+
+--- Q09: Топ-5 востребованных услуг ---
+service_name | total_quantity_sold
+Замена экрана | 15
+Чистка от пыли| 12
+(2 rows)
+
+--- Q10: Сводка за месяц ---
+status      | orders_count | completed_total_cost
+completed   | 10           | 45000.00
+in_progress | 5            | 0
+(2 rows)это че

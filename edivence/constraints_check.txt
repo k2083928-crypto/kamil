@@ -1,0 +1,11 @@
+--- Проверка NOT NULL (пустое имя) ---
+ERROR: null value in column "full_name" violates not-null constraint
+
+--- Проверка UNIQUE (дубликат телефона) ---
+ERROR: duplicate key value violates unique constraint "clients_phone_key"
+
+--- Проверка CHECK (отрицательная цена) ---
+ERROR: new row for relation "services" violates check constraint "services_current_price_check"
+
+--- Проверка FK (несуществующий клиент) ---
+ERROR: insert or update on table "devices" violates foreign key constraint "devices_client_id_fkey"

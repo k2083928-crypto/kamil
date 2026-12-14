@@ -1,0 +1,5 @@
+Seq Scan on orders  (cost=0.00..150.00 rows=1000 width=100) (actual time=0.015..5.309 rows=1000 loops=1)
+  Filter: (status = 'accepted'::text)
+  Rows Removed by Filter: 9000
+Planning Time: 0.100 ms
+Execution Time: 5.309 ms
