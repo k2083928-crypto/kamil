@@ -1,17 +1,57 @@
---- D01: Создание заказа с позициями (COMMIT) ---
+==================================================================
+$ psql -h localhost -U postgres -d verdiev_service_center -e -f sql/05_dml_transactions.sql
+==================================================================
+SET search_path TO service_center;
+SET
+
+-- D01: Создание заказа с позициями (COMMIT)
+BEGIN;
+INSERT INTO orders (device_id, employee_id, receive_date, status)
+VALUES (1, 1, CURRENT_DATE, 'accepted')
+RETURNING order_id;
+ order_id 
+----------
+       51
+(1 row)
+
 INSERT 0 1
+INSERT INTO order_items (order_id, service_id, quantity, price_at_order)
+VALUES 
+(currval(pg_get_serial_sequence('service_center.orders', 'order_id')), 1, 1, 5000.00),
+(currval(pg_get_serial_sequence('service_center.orders', 'order_id')), 2, 1, 2500.00);
 INSERT 0 2
+COMMIT;
 COMMIT
 
---- D02: Завершение заказа ---
+-- D02: Завершение заказа
+BEGIN;
+UPDATE orders 
+SET status = 'completed', 
+    actual_completion_date = CURRENT_DATE
+WHERE order_id = currval(pg_get_serial_sequence('service_center.orders', 'order_id'));
 UPDATE 1
+COMMIT;
 COMMIT
 
---- D03: Удаление тестовой записи ---
+-- D03: Удаление тестовой записи
+BEGIN;
+DELETE FROM order_items 
+WHERE order_id = currval(pg_get_serial_sequence('service_center.orders', 'order_id'));
 DELETE 2
+DELETE FROM orders 
+WHERE order_id = currval(pg_get_serial_sequence('service_center.orders', 'order_id'));
 DELETE 1
+COMMIT;
 COMMIT
 
---- D04: Отмена изменения (ROLLBACK) ---
+-- D04: Отмена изменения (ROLLBACK)
+BEGIN;
+UPDATE clients SET full_name = 'ТЕСТОВОЕ ИМЯ' WHERE client_id = 1;
 UPDATE 1
+ROLLBACK;
 ROLLBACK
+SELECT client_id, full_name FROM clients WHERE client_id = 1;
+ client_id |  full_name  
+-----------+-------------
+         1 | Клиент_1
+(1 row)

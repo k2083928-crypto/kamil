@@ -37,9 +37,11 @@
 | `device_id` | INT | FOREIGN KEY -> devices | Устройство в ремонте |
 | `employee_id` | INT | FOREIGN KEY -> employees | Ответственный сотрудник |
 | `receive_date` | DATE | NOT NULL, DEFAULT CURRENT_DATE | Дата приема |
-| `planned_completion_date` | DATE | CHECK >= receive_date | Плановая дата завершения |
-| `actual_completion_date` | DATE | CHECK >= receive_date | Фактическая дата завершения |
+| `planned_completion_date` | DATE | CHECK IS NULL OR >= receive_date | Плановая дата завершения (если известна) |
+| `actual_completion_date` | DATE | CHECK IS NULL OR >= receive_date | Фактическая дата завершения |
 | `status` | VARCHAR(20) | NOT NULL, CHECK (accepted, in_progress, completed, cancelled) | Статус заказа |
+
+> Ограничение `chk_orders_completed`: завершённый заказ (`status = 'completed'`) обязан иметь `actual_completion_date`, а незавершённые — не могут её иметь.
 
 ### Таблица `order_items` (Позиции заказов)
 | Поле | Тип | Ограничения | Описание |

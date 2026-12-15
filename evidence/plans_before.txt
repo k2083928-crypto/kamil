@@ -1,5 +1,12 @@
-Seq Scan on orders  (cost=0.00..150.00 rows=1000 width=100) (actual time=0.015..5.309 rows=1000 loops=1)
-  Filter: (status = 'accepted'::text)
-  Rows Removed by Filter: 9000
-Planning Time: 0.100 ms
-Execution Time: 5.309 ms
+Sort  (cost=268.93..268.95 rows=5 width=36) (actual time=1.601..1.611 rows=115 loops=1)
+  Sort Key: receive_date, order_id
+  Sort Method: quicksort  Memory: 32kB
+  Buffers: shared hit=93
+  ->  Seq Scan on orders  (cost=0.00..268.88 rows=5 width=36) (actual time=0.014..1.548 rows=115 loops=1)
+        Filter: (((status)::text = ANY ('{accepted,in_progress}'::text[])) AND (receive_date >= '2026-11-01'::date) AND (receive_date <= '2026-11-30'::date))
+        Rows Removed by Filter: 9935
+        Buffers: shared hit=93
+Planning:
+  Buffers: shared hit=104
+Planning Time: 0.265 ms
+Execution Time: 1.634 ms

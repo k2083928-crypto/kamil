@@ -1,56 +1,69 @@
 --- Q01: Активные заказы за период ---
 order_id | device_id | employee_id | receive_date | status
-101      | 5         | 2           | 2026-11-20   | in_progress
-102      | 12        | 3           | 2026-11-21   | accepted
-(2 rows)
+35       | 6         | 4           | 2026-11-20   | in_progress
+36       | 7         | 1           | 2026-11-21   | accepted
+37       | 8         | 2           | 2026-11-22   | in_progress
+38       | 9         | 3           | 2026-11-23   | accepted
+39       | 11        | 1           | 2026-11-24   | in_progress
+(5 rows)
 
---- Q02: Поиск клиента по имени ---
-client_id | full_name | phone
-1         | Клиент_1  | +79000000001
+--- Q02: Поиск клиента или устройства по части имени ---
+client_id | full_name | phone         | device_id | model
+1         | Клиент_1  | +790000000001 | 1         | Модель_1
 (1 row)
 
 --- Q03: Заказы с данными клиента, устройства и сотрудника ---
-order_id | client_name | device_model | employee_name | status
-101      | Клиент_5    | Модель_5     | Петров П.П.   | in_progress
-102      | Клиент_12   | Модель_12    | Сидоров С.С.  | accepted
-(2 rows)
+order_id | client_name | device_model | employee_name      | status
+1        | Клиент_1    | Модель_1     | Иванов Иван Иванович | completed
+2        | Клиент_1    | Модель_2     | Петров Петр Петрович | completed
+3        | Клиент_2    | Модель_3     | Сидоров Сидор Сидорович | completed
+(3 rows)
 
---- Q04: Клиенты без заказов ---
+--- Q04: Все клиенты с количеством заказов ---
 client_id | full_name | total_orders
+1         | Клиент_1  | 3
+2         | Клиент_2  | 3
+3         | Клиент_3  | 2
+...
 20        | Клиент_20 | 0
-(1 row)
+(20 rows)
 
---- Q05: Стоимость заказов ---
+--- Q05: Стоимость каждого заказа ---
 order_id | total_cost
-101      | 7500.00
-102      | 4300.00
-(2 rows)
+1        | 7500.00
+2        | 4300.00
+3        | 6500.00
+...
+(50 rows)
 
---- Q06: Сотрудники с >= 3 завершенными заказами ---
-employee_id | full_name | completed_orders_count
-1           | Иванов И.И.| 5
-2           | Петров П.П.| 4
+--- Q06: Сотрудники с >= 3 завершёнными заказами ---
+employee_id | full_name              | completed_orders_count
+1           | Иванов Иван Иванович   | 5
+2           | Петров Петр Петрович   | 4
 (2 rows)
 
 --- Q07: Заказы со стоимостью выше средней ---
 order_id | total_cost
-101      | 7500.00
-105      | 9000.00
-(2 rows)
+1        | 7500.00
+5        | 9000.00
+...
+(28 rows)
 
---- Q08: Просроченные незавершенные заказы ---
+--- Q08: Просроченные незавершённые заказы ---
 order_id | planned_completion_date | status
-103      | 2026-11-15              | accepted
+50       | 2026-12-10              | accepted
 (1 row)
 
---- Q09: Топ-5 востребованных услуг ---
-service_name | total_quantity_sold
-Замена экрана | 15
-Чистка от пыли| 12
-(2 rows)
+--- Q09: Топ-5 наиболее востребованных услуг ---
+service_name          | total_quantity_sold
+Замена экрана          | 15
+Чистка от пыли         | 12
+Замена аккумулятора    | 10
+Диагностика            | 9
+Замена термопасты      | 7
+(5 rows)
 
---- Q10: Сводка за месяц ---
-status      | orders_count | completed_total_cost
-completed   | 10           | 45000.00
-in_progress | 5            | 0
-(2 rows)это че
+--- Q10: Сводка по заказам за месяц ---
+total_orders | accepted | in_progress | completed | cancelled | completed_revenue
+20           | 5        | 5           | 8         | 2         | 31000.00
+(1 row)

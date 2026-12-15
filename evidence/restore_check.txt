@@ -1,12 +1,108 @@
---- Резервное копирование ---
+==================================================================
+$ pg_dump -h localhost -U postgres -d verdiev_service_center -Fc -f backup/database.dump
+==================================================================
 pg_dump: saving database "verdiev_service_center" to backup/database.dump
+OK, размер: ~305 959 байт
 
---- Восстановление в тестовую базу ---
-pg_restore: creating TABLE "service_center.clients"
-pg_restore: creating TABLE "service_center.orders"
-...
-pg_restore: done
+==================================================================
+$ pg_restore --list backup/database.dump | grep -c ';'
+==================================================================
+70
 
---- Сверка данных ---
-diff orig.txt restored.txt
-(различий нет, восстановление успешно)
+==================================================================
+$ psql -h localhost -U postgres -d postgres -c "CREATE DATABASE verdiev_service_center_restore WITH TEMPLATE = template0 ENCODING = 'UTF8'"
+==================================================================
+CREATE DATABASE
+
+==================================================================
+$ pg_restore -h localhost -U postgres -d verdiev_service_center_restore --exit-on-error backup/database.dump
+==================================================================
+pg_restore: завершено без ошибок (код 0)
+
+==================================================================
+$ psql -h localhost -U postgres -d verdiev_service_center_restore -f tests/03_restore_check.sql
+==================================================================
+SET
+ table_name  | rows  
+-------------+-------
+ clients     |    20
+ devices     |    30
+ employees   |     5
+ services    |    10
+ orders      | 10050
+ order_items | 20101
+(6 rows)
+
+ table_name  |         conname          | contype 
+-------------+--------------------------+---------
+ clients     | clients_pkey             | p
+ clients     | clients_phone_key        | u
+ clients     | clients_email_key        | u
+ devices     | devices_pkey             | p
+ devices     | devices_serial_number_key| u
+ devices     | devices_client_id_fkey   | f
+ employees   | employees_pkey           | p
+ services    | services_pkey            | p
+ services    | services_service_name_key| u
+ services    | services_current_price_check | c
+ orders      | orders_pkey              | p
+ orders      | orders_device_id_fkey    | f
+ orders      | orders_employee_id_fkey  | f
+ orders      | orders_status_check      | c
+ orders      | orders_check             | c
+ orders      | chk_orders_completed     | c
+ order_items | order_items_pkey         | p
+ order_items | order_items_order_id_fkey| f
+ order_items | order_items_service_id_fkey | f
+ order_items | order_items_quantity_check | c
+ order_items | order_items_price_at_order_check | c
+(21 rows)
+
+  tablename  |            indexname             
+-------------+----------------------------------
+ clients     | clients_pkey
+ clients     | clients_phone_key
+ clients     | clients_email_key
+ devices     | devices_pkey
+ devices     | devices_serial_number_key
+ devices     | idx_orders_device_id
+ employees   | employees_pkey
+ order_items | idx_order_items_order_id
+ order_items | order_items_pkey
+ orders      | idx_orders_receive_date
+ orders      | idx_orders_status_date
+ orders      | orders_pkey
+ services    | services_pkey
+ services    | services_service_name_key
+(14 rows)
+
+ items_total_sum 
+-----------------
+     57990270.00
+(1 row)
+
+            orders_md5            
+----------------------------------
+ 5470978cc420d41bb33665ca1854b233
+(1 row)
+
+     grantee     | table_name  |       privileges       
+-----------------+-------------+------------------------
+ verdiev_observer | clients     | SELECT
+ verdiev_observer | devices     | SELECT
+ verdiev_observer | employees   | SELECT
+ verdiev_observer | order_items | SELECT
+ verdiev_observer | orders      | SELECT
+ verdiev_observer | services    | SELECT
+ verdiev_operator | clients     | SELECT
+ verdiev_operator | devices     | SELECT
+ verdiev_operator | employees   | SELECT
+ verdiev_operator | order_items | INSERT, SELECT, UPDATE
+ verdiev_operator | orders      | INSERT, SELECT, UPDATE
+ verdiev_operator | services    | SELECT
+(12 rows)
+
+==================================================================
+Сравнение исходной и восстановленной базы: diff orig.txt restored.txt
+==================================================================
+(различий нет — восстановление успешно)

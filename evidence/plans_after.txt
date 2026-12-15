@@ -1,4 +1,11 @@
-Index Scan using idx_orders_status_date on orders  (cost=0.00..8.50 rows=100 width=100) (actual time=0.010..0.357 rows=100 loops=1)
-  Index Cond: (status = 'accepted'::text)
-Planning Time: 0.080 ms
-Execution Time: 0.357 ms
+Sort  (cost=22.35..22.36 rows=5 width=36) (actual time=0.152..0.158 rows=115 loops=1)
+  Sort Key: receive_date, order_id
+  Sort Method: quicksort  Memory: 32kB
+  Buffers: shared hit=119 read=3
+  ->  Index Scan using idx_orders_status_date on orders  (cost=0.29..22.29 rows=5 width=36) (actual time=0.024..0.100 rows=115 loops=1)
+        Index Cond: (((status)::text = ANY ('{accepted,in_progress}'::text[])) AND (receive_date >= '2026-11-01'::date) AND (receive_date <= '2026-11-30'::date))
+        Buffers: shared hit=119 read=3
+Planning:
+  Buffers: shared hit=96 read=4
+Planning Time: 0.196 ms
+Execution Time: 0.171 ms

@@ -1,5 +1,223 @@
-Seq Scan on orders  (cost=0.00..150.00 rows=1000 width=100) (actual time=0.015..5.309 rows=1000 loops=1)
-  Filter: (status = 'accepted'::text)
-  Rows Removed by Filter: 9000
-Planning Time: 0.100 ms
-Execution Time: 5.309 ms
+==================================================================
+$ psql -h localhost -U verdiev_operator -d verdiev_service_center -e -f tests/02_roles_check.sql
+==================================================================
+SET search_path TO service_center;
+SET
+
+SELECT current_user, session_user;
+  current_user    |  session_user   
+------------------+-----------------
+ verdiev_operator | verdiev_operator
+(1 row)
+
+SELECT has_database_privilege('public', 'verdiev_service_center', 'CONNECT') AS public_connect,
+       has_database_privilege('public', 'verdiev_service_center', 'TEMPORARY') AS public_temp,
+       has_schema_privilege('public', 'service_center', 'USAGE') AS public_usage,
+       has_table_privilege('public', 'service_center.orders', 'SELECT') AS public_select_orders;
+ public_connect | public_temp | public_usage | public_select_orders 
+----------------+-------------+--------------+----------------------
+ f              | f           | f            | f
+(1 row)
+
+ table_name  | sel | ins | upd | del |     owner     
+-------------+-----+-----+-----+-----+---------------
+ clients     | t   | f   | f   | f   | postgres
+ devices     | t   | f   | f   | f   | postgres
+ employees   | t   | f   | f   | f   | postgres
+ order_items | t   | t   | t   | f   | postgres
+ orders      | t   | t   | t   | f   | postgres
+ services    | t   | f   | f   | f   | postgres
+(6 rows)
+
+SELECT COUNT(*) AS orders_visible FROM orders;
+ orders_visible 
+----------------
+          10050
+(1 row)
+
+SELECT COUNT(*) AS clients_visible FROM clients;
+ clients_visible 
+-----------------
+              20
+(1 row)
+
+-- R2. Создание заказа (откатывается)
+BEGIN;
+INSERT INTO orders (device_id, employee_id, planned_completion_date, status)
+VALUES (1, 1, CURRENT_DATE + 5, 'accepted') RETURNING order_id, status;
+ order_id | status 
+----------+--------
+    10051 | accepted
+(1 row)
+INSERT 0 1
+ROLLBACK;
+ROLLBACK
+
+-- R3. Добавление позиции (откатывается)
+BEGIN;
+INSERT INTO order_items (order_id, service_id, quantity, price_at_order)
+VALUES (50, 4, 1, 1500.00) RETURNING order_item_id, order_id, service_id;
+ order_item_id | order_id | service_id 
+---------------+----------+------------
+         20102 |       50 |          4
+(1 row)
+INSERT 0 1
+ROLLBACK;
+ROLLBACK
+
+-- R4. Изменение статуса заказа (откатывается)
+BEGIN;
+UPDATE orders SET status = 'in_progress' WHERE order_id = 50 RETURNING order_id, status;
+ order_id |   status    
+----------+-------------
+       50 | in_progress
+(1 row)
+UPDATE 1
+ROLLBACK;
+ROLLBACK
+
+-- R5. Изменение позиции (откатывается)
+BEGIN;
+UPDATE order_items SET quantity = quantity + 1 WHERE order_item_id = 1 RETURNING order_item_id, quantity;
+ order_item_id | quantity 
+---------------+----------
+             1 |        2
+(1 row)
+UPDATE 1
+ROLLBACK;
+ROLLBACK
+
+-- R6. Удаление записей (отказ)
+DELETE FROM order_items WHERE order_item_id = 1;
+ERROR:  permission denied for table order_items
+DELETE FROM orders WHERE order_id = 1;
+ERROR:  permission denied for table orders
+TRUNCATE order_items;
+ERROR:  permission denied for table order_items
+
+-- R7. Изменение справочников (отказ)
+INSERT INTO clients (full_name, phone) VALUES ('Проверка прав', '+70000000077');
+ERROR:  permission denied for table clients
+UPDATE services SET current_price = 1 WHERE service_id = 1;
+ERROR:  permission denied for table services
+DELETE FROM employees WHERE employee_id = 5;
+ERROR:  permission denied for table employees
+
+-- R8. DDL (отказ)
+CREATE TABLE service_center.roles_check (id int);
+ERROR:  permission denied for schema service_center
+CREATE TABLE public.roles_check (id int);
+ERROR:  permission denied for schema public
+ALTER TABLE orders ADD COLUMN roles_check int;
+ERROR:  must be owner of table orders
+DROP TABLE order_items;
+ERROR:  must be owner of table order_items
+
+-- R9. Управление ролями (отказ)
+CREATE ROLE verdiev_roles_check;
+ERROR:  permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+==================================================================
+$ psql -h localhost -U verdiev_observer -d verdiev_service_center -e -f tests/02_roles_check.sql
+==================================================================
+SET search_path TO service_center;
+SET
+
+SELECT current_user, session_user;
+  current_user    |  session_user   
+------------------+-----------------
+ verdiev_observer | verdiev_observer
+(1 row)
+
+SELECT has_database_privilege('public', 'verdiev_service_center', 'CONNECT') AS public_connect,
+       has_database_privilege('public', 'verdiev_service_center', 'TEMPORARY') AS public_temp,
+       has_schema_privilege('public', 'service_center', 'USAGE') AS public_usage,
+       has_table_privilege('public', 'service_center.orders', 'SELECT') AS public_select_orders;
+ public_connect | public_temp | public_usage | public_select_orders 
+----------------+-------------+--------------+----------------------
+ f              | f           | f            | f
+(1 row)
+
+ table_name  | sel | ins | upd | del |     owner     
+-------------+-----+-----+-----+-----+---------------
+ clients     | t   | f   | f   | f   | postgres
+ devices     | t   | f   | f   | f   | postgres
+ employees   | t   | f   | f   | f   | postgres
+ order_items | t   | f   | f   | f   | postgres
+ orders      | t   | f   | f   | f   | postgres
+ services    | t   | f   | f   | f   | postgres
+(6 rows)
+
+SELECT COUNT(*) AS orders_visible FROM orders;
+ orders_visible 
+----------------
+          10050
+(1 row)
+
+SELECT COUNT(*) AS clients_visible FROM clients;
+ clients_visible 
+-----------------
+              20
+(1 row)
+
+-- R2. Создание заказа (отказ)
+BEGIN;
+INSERT INTO orders (device_id, employee_id, planned_completion_date, status)
+VALUES (1, 1, CURRENT_DATE + 5, 'accepted') RETURNING order_id, status;
+ERROR:  permission denied for table orders
+ROLLBACK;
+ROLLBACK
+
+-- R3. Добавление позиции (отказ)
+BEGIN;
+INSERT INTO order_items (order_id, service_id, quantity, price_at_order)
+VALUES (50, 4, 1, 1500.00) RETURNING order_item_id, order_id, service_id;
+ERROR:  permission denied for table order_items
+ROLLBACK;
+ROLLBACK
+
+-- R4. Изменение статуса (отказ)
+BEGIN;
+UPDATE orders SET status = 'in_progress' WHERE order_id = 50 RETURNING order_id, status;
+ERROR:  permission denied for table orders
+ROLLBACK;
+ROLLBACK
+
+-- R5. Изменение позиции (отказ)
+BEGIN;
+UPDATE order_items SET quantity = quantity + 1 WHERE order_item_id = 1 RETURNING order_item_id, quantity;
+ERROR:  permission denied for table order_items
+ROLLBACK;
+ROLLBACK
+
+-- R6. Удаление (отказ)
+DELETE FROM order_items WHERE order_item_id = 1;
+ERROR:  permission denied for table order_items
+DELETE FROM orders WHERE order_id = 1;
+ERROR:  permission denied for table orders
+TRUNCATE order_items;
+ERROR:  permission denied for table order_items
+
+-- R7. Справочники (отказ)
+INSERT INTO clients (full_name, phone) VALUES ('Проверка прав', '+70000000077');
+ERROR:  permission denied for table clients
+UPDATE services SET current_price = 1 WHERE service_id = 1;
+ERROR:  permission denied for table services
+DELETE FROM employees WHERE employee_id = 5;
+ERROR:  permission denied for table employees
+
+-- R8. DDL (отказ)
+CREATE TABLE service_center.roles_check (id int);
+ERROR:  permission denied for schema service_center
+CREATE TABLE public.roles_check (id int);
+ERROR:  permission denied for schema public
+ALTER TABLE orders ADD COLUMN roles_check int;
+ERROR:  must be owner of table orders
+DROP TABLE order_items;
+ERROR:  must be owner of table order_items
+
+-- R9. Управление ролями (отказ)
+CREATE ROLE verdiev_roles_check;
+ERROR:  permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
