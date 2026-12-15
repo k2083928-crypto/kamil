@@ -1,0 +1,83 @@
+Журнал развёртывания УП 11.01 (Вердиев, ИС 24/9-2) — 15.12.2026 23:03 UTC+5
+PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+
+==================================================================
+$ psql -h localhost -U verdiev_admin -d postgres -v ON_ERROR_STOP=1 -f sql/01_create_database.sql
+==================================================================
+CREATE DATABASE
+COMMENT
+
+==================================================================
+$ psql -h localhost -U verdiev_admin -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/02_schema.sql
+==================================================================
+BEGIN
+CREATE SCHEMA
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COMMIT
+
+==================================================================
+$ psql -h localhost -U verdiev_admin -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/03_seed.sql
+==================================================================
+BEGIN
+SET
+INSERT 0 5
+INSERT 0 20
+INSERT 0 10
+INSERT 0 30
+INSERT 0 50
+INSERT 0 50
+INSERT 0 50
+COMMIT
+
+==================================================================
+$ psql -h localhost -U verdiev_admin -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/06_benchmark_data.sql
+==================================================================
+BEGIN
+SET
+INSERT 0 2000
+INSERT 0 3000
+INSERT 0 10000
+INSERT 0 15000
+COMMIT
+ANALYZE
+ table_name  | rows  
+-------------+-------
+ clients     |  2020
+ devices     |  3030
+ orders      | 10050
+ order_items | 15100
+(4 rows)
+
+
+==================================================================
+$ psql -h localhost -U verdiev_admin -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/07_indexes.sql
+==================================================================
+SET
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+
+==================================================================
+$ psql -h localhost -U verdiev_admin -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/08_roles.sql
+==================================================================
+SET
+CREATE ROLE
+CREATE ROLE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT

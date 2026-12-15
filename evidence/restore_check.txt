@@ -1,71 +1,62 @@
-==================================================================
-$ pg_dump -h localhost -U postgres -d verdiev_service_center -Fc -f backup/database.dump
-==================================================================
-pg_dump: saving database "verdiev_service_center" to backup/database.dump
-OK, размер: ~305 959 байт
+Резервное копирование и восстановление — 15.12.2026 23:03 UTC+5
 
-==================================================================
-$ pg_restore --list backup/database.dump | grep -c ';'
-==================================================================
-70
+$ pg_dump -h localhost -U verdiev_admin -d verdiev_service_center -Fc -f backup/database.dump
+OK, размер: 267850 байт
 
-==================================================================
-$ psql -h localhost -U postgres -d postgres -c "CREATE DATABASE verdiev_service_center_restore WITH TEMPLATE = template0 ENCODING = 'UTF8'"
-==================================================================
+$ pg_restore --list backup/database.dump | grep -c ';'   (объектов в оглавлении копии)
+64
+
+$ psql -h localhost -U verdiev_admin -d postgres -c "CREATE DATABASE verdiev_service_center_restore WITH TEMPLATE = template0 ENCODING = 'UTF8'"
 CREATE DATABASE
 
-==================================================================
-$ pg_restore -h localhost -U postgres -d verdiev_service_center_restore --exit-on-error backup/database.dump
-==================================================================
+$ pg_restore -h localhost -U verdiev_admin -d verdiev_service_center_restore --exit-on-error backup/database.dump
 pg_restore: завершено без ошибок (код 0)
 
-==================================================================
-$ psql -h localhost -U postgres -d verdiev_service_center_restore -f tests/03_restore_check.sql
-==================================================================
+=== Сверка (tests/03_restore_check.sql) в восстановленной базе verdiev_service_center_restore ===
 SET
  table_name  | rows  
 -------------+-------
- clients     |    20
- devices     |    30
+ clients     |  2020
+ devices     |  3030
  employees   |     5
  services    |    10
  orders      | 10050
- order_items | 20101
+ order_items | 15100
 (6 rows)
 
- table_name  |         conname          | contype 
--------------+--------------------------+---------
- clients     | clients_pkey             | p
- clients     | clients_phone_key        | u
- clients     | clients_email_key        | u
- devices     | devices_pkey             | p
- devices     | devices_serial_number_key| u
- devices     | devices_client_id_fkey   | f
- employees   | employees_pkey           | p
- services    | services_pkey            | p
- services    | services_service_name_key| u
- services    | services_current_price_check | c
- orders      | orders_pkey              | p
- orders      | orders_device_id_fkey    | f
- orders      | orders_employee_id_fkey  | f
- orders      | orders_status_check      | c
- orders      | orders_check             | c
- orders      | chk_orders_completed     | c
- order_items | order_items_pkey         | p
- order_items | order_items_order_id_fkey| f
- order_items | order_items_service_id_fkey | f
- order_items | order_items_quantity_check | c
+ table_name  |             conname              | contype 
+-------------+----------------------------------+---------
+ clients     | clients_email_key                | u
+ clients     | clients_phone_key                | u
+ clients     | clients_pkey                     | p
+ devices     | devices_client_id_fkey           | f
+ devices     | devices_pkey                     | p
+ devices     | devices_serial_number_key        | u
+ employees   | employees_pkey                   | p
+ order_items | order_items_order_id_fkey        | f
+ order_items | order_items_pkey                 | p
  order_items | order_items_price_at_order_check | c
-(21 rows)
+ order_items | order_items_quantity_check       | c
+ order_items | order_items_service_id_fkey      | f
+ orders      | chk_orders_completed             | c
+ orders      | orders_check                     | c
+ orders      | orders_check1                    | c
+ orders      | orders_device_id_fkey            | f
+ orders      | orders_employee_id_fkey          | f
+ orders      | orders_pkey                      | p
+ orders      | orders_status_check              | c
+ services    | services_current_price_check     | c
+ services    | services_pkey                    | p
+ services    | services_service_name_key        | u
+(22 rows)
 
-  tablename  |            indexname             
--------------+----------------------------------
- clients     | clients_pkey
- clients     | clients_phone_key
+  tablename  |         indexname         
+-------------+---------------------------
  clients     | clients_email_key
+ clients     | clients_phone_key
+ clients     | clients_pkey
  devices     | devices_pkey
  devices     | devices_serial_number_key
- devices     | idx_orders_device_id
  employees   | employees_pkey
  order_items | idx_order_items_order_id
  order_items | order_items_pkey
@@ -74,20 +65,20 @@ SET
  orders      | orders_pkey
  services    | services_pkey
  services    | services_service_name_key
-(14 rows)
+(13 rows)
 
  items_total_sum 
 -----------------
-     57990270.00
+     41355000.00
 (1 row)
 
             orders_md5            
 ----------------------------------
- 5470978cc420d41bb33665ca1854b233
+ 6ca3c8d817d2e40686eab68c73dddb0a
 (1 row)
 
-     grantee     | table_name  |       privileges       
------------------+-------------+------------------------
+     grantee      | table_name  |       privileges       
+------------------+-------------+------------------------
  verdiev_observer | clients     | SELECT
  verdiev_observer | devices     | SELECT
  verdiev_observer | employees   | SELECT
@@ -102,7 +93,6 @@ SET
  verdiev_operator | services    | SELECT
 (12 rows)
 
-==================================================================
-Сравнение исходной и восстановленной базы: diff orig.txt restored.txt
-==================================================================
-(различий нет — восстановление успешно)
+
+=== Сравнение с исходной базой: diff orig.txt restored.txt ===
+Различий нет: структура, ограничения, индексы, данные и права совпадают.

@@ -11,7 +11,7 @@
 - каталог услуг с текущей ценой;
 - позиции заказа — связь «многие ко многим» между заказами и услугами с количеством и ценой на момент оформления.
 
-Статусы заказа: `принят`, `выполняется`, `завершён`, `отменён`. Завершённый заказ обязан иметь фактическую дату завершения, остальные — нет (ограничение `chk_orders_completed`).
+Статусы заказа: `accepted` (принят), `in_progress` (выполняется), `completed` (завершён), `cancelled` (отменён). Завершённый заказ обязан иметь фактическую дату завершения, остальные — нет (ограничение `chk_orders_completed`).
 
 ### Основные параметры базы
 
@@ -79,7 +79,7 @@ psql -h localhost -U <владелец> -d verdiev_service_center -e -f sql/05_d
 # Негативные проверки ограничений
 psql -h localhost -U <владелец> -d verdiev_service_center -e -f tests/01_constraints_check.sql
 
-# Нагрузочный набор: +2 000 клиентов, +3 000 устройств, +10 000 заказов, ~20 000 позиций
+# Нагрузочный набор: +2 000 клиентов, +3 000 устройств, +10 000 заказов, ~15 000 позиций
 psql -h localhost -U <владелец> -d verdiev_service_center -v ON_ERROR_STOP=1 -f sql/06_benchmark_data.sql
 
 # Планы ДО индексов
@@ -107,6 +107,19 @@ verdiev_operator (LOGIN)	CONNECT, USAGE схемы, SELECT всех таблиц
 verdiev_observer (LOGIN)	CONNECT, USAGE схемы, SELECT всех таблиц; без изменений
 У обеих ролей нет SUPERUSER, CREATEDB, CREATEROLE, REPLICATION, BYPASSRLS, они не наследуют права (NOINHERIT) и не владеют объектами. Права PUBLIC на базу, схему, таблицы и последовательности сняты.
 
+Резервное копирование и восстановление:
+# Резервная копия структуры и данных (custom-формат)
+pg_dump -h localhost -U <владелец> -d verdiev_service_center -Fc -f backup/database.dump
+
 # Восстановление в отдельную тестовую базу
 psql -h localhost -U <владелец> -d postgres -c "CREATE DATABASE verdiev_service_center_restore WITH TEMPLATE = template0 ENCODING = 'UTF8'"
 pg_restore -h localhost -U <владелец> -d verdiev_service_center_restore --exit-on-error backup/database.dump
+
+# Сверка: вывод в обеих базах должен совпасть
+psql -h localhost -U <владелец> -d verdiev_service_center         -f tests/03_restore_check.sql > orig.txt
+psql -h localhost -U <владелец> -d verdiev_service_center_restore -f tests/03_restore_check.sql > restored.txt
+diff orig.txt restored.txt
+
+Пароли ролей в репозитории не хранятся: владелец задаёт их локально командой psql `\password verdiev_operator` и `\password verdiev_observer`.
+
+Результаты всех проверок A01–A13 — в `evidence/acceptance.md`.

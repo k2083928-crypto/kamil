@@ -1,4 +1,7 @@
-CREATE SCHEMA IF NOT EXISTS service_center;
+-- 02_schema.sql — схема, таблицы, ключи и ограничения (в одной транзакции)
+BEGIN;
+
+CREATE SCHEMA service_center;
 SET search_path TO service_center;
 
 CREATE TABLE clients (
@@ -30,7 +33,7 @@ CREATE TABLE services (
 CREATE TABLE orders (
     order_id SERIAL PRIMARY KEY,
     device_id INT NOT NULL REFERENCES devices(device_id) ON DELETE RESTRICT,
-    employee_id INT REFERENCES employees(employee_id) ON DELETE SET NULL,
+    employee_id INT NOT NULL REFERENCES employees(employee_id) ON DELETE RESTRICT,
     receive_date DATE NOT NULL DEFAULT CURRENT_DATE,
     planned_completion_date DATE,
     actual_completion_date DATE,
@@ -49,3 +52,5 @@ CREATE TABLE order_items (
     quantity INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
     price_at_order NUMERIC(10, 2) NOT NULL CHECK (price_at_order >= 0)
 );
+
+COMMIT;

@@ -10,6 +10,7 @@ CREATE ROLE verdiev_observer
 -- 2. Снятие прав PUBLIC в пределах собственной базы и схемы
 REVOKE ALL ON DATABASE verdiev_service_center FROM PUBLIC;
 REVOKE ALL ON SCHEMA service_center FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL TABLES    IN SCHEMA service_center FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA service_center FROM PUBLIC;
 

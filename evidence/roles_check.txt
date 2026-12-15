@@ -1,12 +1,12 @@
+
 ==================================================================
 $ psql -h localhost -U verdiev_operator -d verdiev_service_center -e -f tests/02_roles_check.sql
 ==================================================================
 SET search_path TO service_center;
 SET
-
 SELECT current_user, session_user;
-  current_user    |  session_user   
-------------------+-----------------
+   current_user   |   session_user   
+------------------+------------------
  verdiev_operator | verdiev_operator
 (1 row)
 
@@ -19,14 +19,24 @@ SELECT has_database_privilege('public', 'verdiev_service_center', 'CONNECT') AS 
  f              | f           | f            | f
 (1 row)
 
+SELECT c.relname AS table_name,
+       has_table_privilege(c.oid, 'SELECT') AS sel,
+       has_table_privilege(c.oid, 'INSERT') AS ins,
+       has_table_privilege(c.oid, 'UPDATE') AS upd,
+       has_table_privilege(c.oid, 'DELETE') AS del,
+       pg_get_userbyid(c.relowner) AS owner
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'service_center' AND c.relkind = 'r'
+ORDER BY c.relname;
  table_name  | sel | ins | upd | del |     owner     
 -------------+-----+-----+-----+-----+---------------
- clients     | t   | f   | f   | f   | postgres
- devices     | t   | f   | f   | f   | postgres
- employees   | t   | f   | f   | f   | postgres
- order_items | t   | t   | t   | f   | postgres
- orders      | t   | t   | t   | f   | postgres
- services    | t   | f   | f   | f   | postgres
+ clients     | t   | f   | f   | f   | verdiev_admin
+ devices     | t   | f   | f   | f   | verdiev_admin
+ employees   | t   | f   | f   | f   | verdiev_admin
+ order_items | t   | t   | t   | f   | verdiev_admin
+ orders      | t   | t   | t   | f   | verdiev_admin
+ services    | t   | f   | f   | f   | verdiev_admin
 (6 rows)
 
 SELECT COUNT(*) AS orders_visible FROM orders;
@@ -38,84 +48,81 @@ SELECT COUNT(*) AS orders_visible FROM orders;
 SELECT COUNT(*) AS clients_visible FROM clients;
  clients_visible 
 -----------------
-              20
+            2020
 (1 row)
 
--- R2. Создание заказа (откатывается)
 BEGIN;
+BEGIN
 INSERT INTO orders (device_id, employee_id, planned_completion_date, status)
 VALUES (1, 1, CURRENT_DATE + 5, 'accepted') RETURNING order_id, status;
- order_id | status 
-----------+--------
-    10051 | accepted
+ order_id |  status  
+----------+----------
+    10056 | accepted
 (1 row)
+
 INSERT 0 1
 ROLLBACK;
 ROLLBACK
-
--- R3. Добавление позиции (откатывается)
 BEGIN;
+BEGIN
 INSERT INTO order_items (order_id, service_id, quantity, price_at_order)
-VALUES (50, 4, 1, 1500.00) RETURNING order_item_id, order_id, service_id;
- order_item_id | order_id | service_id 
----------------+----------+------------
-         20102 |       50 |          4
+VALUES (50, 4, 1, 1500.00) RETURNING order_item_id, order_id;
+ order_item_id | order_id 
+---------------+----------
+         15109 |       50
 (1 row)
+
 INSERT 0 1
 ROLLBACK;
 ROLLBACK
-
--- R4. Изменение статуса заказа (откатывается)
 BEGIN;
+BEGIN
 UPDATE orders SET status = 'in_progress' WHERE order_id = 50 RETURNING order_id, status;
  order_id |   status    
 ----------+-------------
        50 | in_progress
 (1 row)
+
 UPDATE 1
 ROLLBACK;
 ROLLBACK
-
--- R5. Изменение позиции (откатывается)
 BEGIN;
+BEGIN
 UPDATE order_items SET quantity = quantity + 1 WHERE order_item_id = 1 RETURNING order_item_id, quantity;
  order_item_id | quantity 
 ---------------+----------
              1 |        2
 (1 row)
+
 UPDATE 1
 ROLLBACK;
 ROLLBACK
-
--- R6. Удаление записей (отказ)
 DELETE FROM order_items WHERE order_item_id = 1;
-ERROR:  permission denied for table order_items
+psql:tests/02_roles_check.sql:51: ERROR:  permission denied for table order_items
 DELETE FROM orders WHERE order_id = 1;
-ERROR:  permission denied for table orders
+psql:tests/02_roles_check.sql:52: ERROR:  permission denied for table orders
 TRUNCATE order_items;
-ERROR:  permission denied for table order_items
-
--- R7. Изменение справочников (отказ)
+psql:tests/02_roles_check.sql:53: ERROR:  permission denied for table order_items
 INSERT INTO clients (full_name, phone) VALUES ('Проверка прав', '+70000000077');
-ERROR:  permission denied for table clients
+psql:tests/02_roles_check.sql:54: ERROR:  permission denied for table clients
 UPDATE services SET current_price = 1 WHERE service_id = 1;
-ERROR:  permission denied for table services
+psql:tests/02_roles_check.sql:55: ERROR:  permission denied for table services
 DELETE FROM employees WHERE employee_id = 5;
-ERROR:  permission denied for table employees
-
--- R8. DDL (отказ)
+psql:tests/02_roles_check.sql:56: ERROR:  permission denied for table employees
 CREATE TABLE service_center.roles_check (id int);
-ERROR:  permission denied for schema service_center
+psql:tests/02_roles_check.sql:57: ERROR:  permission denied for schema service_center
+LINE 1: CREATE TABLE service_center.roles_check (id int);
+                     ^
 CREATE TABLE public.roles_check (id int);
-ERROR:  permission denied for schema public
+psql:tests/02_roles_check.sql:58: ERROR:  permission denied for schema public
+LINE 1: CREATE TABLE public.roles_check (id int);
+                     ^
 ALTER TABLE orders ADD COLUMN roles_check int;
-ERROR:  must be owner of table orders
+psql:tests/02_roles_check.sql:59: ERROR:  must be owner of table orders
 DROP TABLE order_items;
-ERROR:  must be owner of table order_items
-
--- R9. Управление ролями (отказ)
+psql:tests/02_roles_check.sql:60: ERROR:  must be owner of table order_items
 CREATE ROLE verdiev_roles_check;
-ERROR:  permission denied to create role
+psql:tests/02_roles_check.sql:61: ERROR:  permission denied to create role
 DETAIL:  Only roles with the CREATEROLE attribute may create roles.
 
 ==================================================================
@@ -123,10 +130,9 @@ $ psql -h localhost -U verdiev_observer -d verdiev_service_center -e -f tests/02
 ==================================================================
 SET search_path TO service_center;
 SET
-
 SELECT current_user, session_user;
-  current_user    |  session_user   
-------------------+-----------------
+   current_user   |   session_user   
+------------------+------------------
  verdiev_observer | verdiev_observer
 (1 row)
 
@@ -139,14 +145,24 @@ SELECT has_database_privilege('public', 'verdiev_service_center', 'CONNECT') AS 
  f              | f           | f            | f
 (1 row)
 
+SELECT c.relname AS table_name,
+       has_table_privilege(c.oid, 'SELECT') AS sel,
+       has_table_privilege(c.oid, 'INSERT') AS ins,
+       has_table_privilege(c.oid, 'UPDATE') AS upd,
+       has_table_privilege(c.oid, 'DELETE') AS del,
+       pg_get_userbyid(c.relowner) AS owner
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'service_center' AND c.relkind = 'r'
+ORDER BY c.relname;
  table_name  | sel | ins | upd | del |     owner     
 -------------+-----+-----+-----+-----+---------------
- clients     | t   | f   | f   | f   | postgres
- devices     | t   | f   | f   | f   | postgres
- employees   | t   | f   | f   | f   | postgres
- order_items | t   | f   | f   | f   | postgres
- orders      | t   | f   | f   | f   | postgres
- services    | t   | f   | f   | f   | postgres
+ clients     | t   | f   | f   | f   | verdiev_admin
+ devices     | t   | f   | f   | f   | verdiev_admin
+ employees   | t   | f   | f   | f   | verdiev_admin
+ order_items | t   | f   | f   | f   | verdiev_admin
+ orders      | t   | f   | f   | f   | verdiev_admin
+ services    | t   | f   | f   | f   | verdiev_admin
 (6 rows)
 
 SELECT COUNT(*) AS orders_visible FROM orders;
@@ -158,66 +174,59 @@ SELECT COUNT(*) AS orders_visible FROM orders;
 SELECT COUNT(*) AS clients_visible FROM clients;
  clients_visible 
 -----------------
-              20
+            2020
 (1 row)
 
--- R2. Создание заказа (отказ)
 BEGIN;
+BEGIN
 INSERT INTO orders (device_id, employee_id, planned_completion_date, status)
 VALUES (1, 1, CURRENT_DATE + 5, 'accepted') RETURNING order_id, status;
-ERROR:  permission denied for table orders
+psql:tests/02_roles_check.sql:34: ERROR:  permission denied for table orders
 ROLLBACK;
 ROLLBACK
-
--- R3. Добавление позиции (отказ)
 BEGIN;
+BEGIN
 INSERT INTO order_items (order_id, service_id, quantity, price_at_order)
-VALUES (50, 4, 1, 1500.00) RETURNING order_item_id, order_id, service_id;
-ERROR:  permission denied for table order_items
+VALUES (50, 4, 1, 1500.00) RETURNING order_item_id, order_id;
+psql:tests/02_roles_check.sql:39: ERROR:  permission denied for table order_items
 ROLLBACK;
 ROLLBACK
-
--- R4. Изменение статуса (отказ)
 BEGIN;
+BEGIN
 UPDATE orders SET status = 'in_progress' WHERE order_id = 50 RETURNING order_id, status;
-ERROR:  permission denied for table orders
+psql:tests/02_roles_check.sql:43: ERROR:  permission denied for table orders
 ROLLBACK;
 ROLLBACK
-
--- R5. Изменение позиции (отказ)
 BEGIN;
+BEGIN
 UPDATE order_items SET quantity = quantity + 1 WHERE order_item_id = 1 RETURNING order_item_id, quantity;
-ERROR:  permission denied for table order_items
+psql:tests/02_roles_check.sql:47: ERROR:  permission denied for table order_items
 ROLLBACK;
 ROLLBACK
-
--- R6. Удаление (отказ)
 DELETE FROM order_items WHERE order_item_id = 1;
-ERROR:  permission denied for table order_items
+psql:tests/02_roles_check.sql:51: ERROR:  permission denied for table order_items
 DELETE FROM orders WHERE order_id = 1;
-ERROR:  permission denied for table orders
+psql:tests/02_roles_check.sql:52: ERROR:  permission denied for table orders
 TRUNCATE order_items;
-ERROR:  permission denied for table order_items
-
--- R7. Справочники (отказ)
+psql:tests/02_roles_check.sql:53: ERROR:  permission denied for table order_items
 INSERT INTO clients (full_name, phone) VALUES ('Проверка прав', '+70000000077');
-ERROR:  permission denied for table clients
+psql:tests/02_roles_check.sql:54: ERROR:  permission denied for table clients
 UPDATE services SET current_price = 1 WHERE service_id = 1;
-ERROR:  permission denied for table services
+psql:tests/02_roles_check.sql:55: ERROR:  permission denied for table services
 DELETE FROM employees WHERE employee_id = 5;
-ERROR:  permission denied for table employees
-
--- R8. DDL (отказ)
+psql:tests/02_roles_check.sql:56: ERROR:  permission denied for table employees
 CREATE TABLE service_center.roles_check (id int);
-ERROR:  permission denied for schema service_center
+psql:tests/02_roles_check.sql:57: ERROR:  permission denied for schema service_center
+LINE 1: CREATE TABLE service_center.roles_check (id int);
+                     ^
 CREATE TABLE public.roles_check (id int);
-ERROR:  permission denied for schema public
+psql:tests/02_roles_check.sql:58: ERROR:  permission denied for schema public
+LINE 1: CREATE TABLE public.roles_check (id int);
+                     ^
 ALTER TABLE orders ADD COLUMN roles_check int;
-ERROR:  must be owner of table orders
+psql:tests/02_roles_check.sql:59: ERROR:  must be owner of table orders
 DROP TABLE order_items;
-ERROR:  must be owner of table order_items
-
--- R9. Управление ролями (отказ)
+psql:tests/02_roles_check.sql:60: ERROR:  must be owner of table order_items
 CREATE ROLE verdiev_roles_check;
-ERROR:  permission denied to create role
+psql:tests/02_roles_check.sql:61: ERROR:  permission denied to create role
 DETAIL:  Only roles with the CREATEROLE attribute may create roles.

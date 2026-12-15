@@ -1,69 +1,329 @@
---- Q01: Активные заказы за период ---
-order_id | device_id | employee_id | receive_date | status
-35       | 6         | 4           | 2026-11-20   | in_progress
-36       | 7         | 1           | 2026-11-21   | accepted
-37       | 8         | 2           | 2026-11-22   | in_progress
-38       | 9         | 3           | 2026-11-23   | accepted
-39       | 11        | 1           | 2026-11-24   | in_progress
-(5 rows)
 
---- Q02: Поиск клиента или устройства по части имени ---
-client_id | full_name | phone         | device_id | model
-1         | Клиент_1  | +790000000001 | 1         | Модель_1
-(1 row)
+==================================================================
+$ psql -h localhost -U verdiev_admin -d verdiev_service_center -v ON_ERROR_STOP=1 -e -f sql/04_queries.sql
+==================================================================
+SET search_path TO service_center;
+SET
+SELECT order_id, device_id, employee_id, receive_date, status
+FROM orders
+WHERE status IN ('accepted', 'in_progress')
+  AND receive_date BETWEEN '2026-11-01' AND '2026-12-31'
+ORDER BY receive_date ASC;
+ order_id | device_id | employee_id | receive_date |   status    
+----------+-----------+-------------+--------------+-------------
+       18 |        18 |           3 | 2026-11-01   | accepted
+       17 |        17 |           2 | 2026-11-03   | in_progress
+       14 |        14 |           3 | 2026-11-09   | accepted
+       13 |        13 |           2 | 2026-11-11   | in_progress
+       10 |        10 |           4 | 2026-11-17   | accepted
+        9 |         9 |           2 | 2026-11-19   | in_progress
+        6 |         6 |           3 | 2026-11-25   | accepted
+        5 |         5 |           4 | 2026-11-27   | in_progress
+        2 |         2 |           3 | 2026-12-03   | accepted
+        1 |         1 |           2 | 2026-12-05   | in_progress
+(10 rows)
 
---- Q03: Заказы с данными клиента, устройства и сотрудника ---
-order_id | client_name | device_model | employee_name      | status
-1        | Клиент_1    | Модель_1     | Иванов Иван Иванович | completed
-2        | Клиент_1    | Модель_2     | Петров Петр Петрович | completed
-3        | Клиент_2    | Модель_3     | Сидоров Сидор Сидорович | completed
-(3 rows)
+SELECT c.client_id, c.full_name, c.phone,
+       d.device_id, d.model, d.serial_number
+FROM clients c
+LEFT JOIN devices d ON d.client_id = c.client_id
+WHERE c.full_name ILIKE '%Клиент_1%'
+   OR d.model ILIKE '%Модель%'
+ORDER BY c.full_name, d.device_id;
+ client_id | full_name |    phone     | device_id |   model   | serial_number 
+-----------+-----------+--------------+-----------+-----------+---------------
+         1 | Клиент_1  | +79000000001 |         1 | Модель_1  | SN-00001
+         1 | Клиент_1  | +79000000001 |        20 | Модель_20 | SN-00020
+        10 | Клиент_10 | +79000000010 |        10 | Модель_10 | SN-00010
+        10 | Клиент_10 | +79000000010 |        29 | Модель_29 | SN-00029
+        11 | Клиент_11 | +79000000011 |        11 | Модель_11 | SN-00011
+        12 | Клиент_12 | +79000000012 |        12 | Модель_12 | SN-00012
+        13 | Клиент_13 | +79000000013 |        13 | Модель_13 | SN-00013
+        14 | Клиент_14 | +79000000014 |        14 | Модель_14 | SN-00014
+        15 | Клиент_15 | +79000000015 |        15 | Модель_15 | SN-00015
+        16 | Клиент_16 | +79000000016 |        16 | Модель_16 | SN-00016
+        17 | Клиент_17 | +79000000017 |        17 | Модель_17 | SN-00017
+        18 | Клиент_18 | +79000000018 |        18 | Модель_18 | SN-00018
+        19 | Клиент_19 | +79000000019 |        19 | Модель_19 | SN-00019
+         2 | Клиент_2  | +79000000002 |         2 | Модель_2  | SN-00002
+         2 | Клиент_2  | +79000000002 |        21 | Модель_21 | SN-00021
+        20 | Клиент_20 | +79000000020 |        30 | Модель_30 | SN-00030
+         3 | Клиент_3  | +79000000003 |         3 | Модель_3  | SN-00003
+         3 | Клиент_3  | +79000000003 |        22 | Модель_22 | SN-00022
+         4 | Клиент_4  | +79000000004 |         4 | Модель_4  | SN-00004
+         4 | Клиент_4  | +79000000004 |        23 | Модель_23 | SN-00023
+         5 | Клиент_5  | +79000000005 |         5 | Модель_5  | SN-00005
+         5 | Клиент_5  | +79000000005 |        24 | Модель_24 | SN-00024
+         6 | Клиент_6  | +79000000006 |         6 | Модель_6  | SN-00006
+         6 | Клиент_6  | +79000000006 |        25 | Модель_25 | SN-00025
+         7 | Клиент_7  | +79000000007 |         7 | Модель_7  | SN-00007
+         7 | Клиент_7  | +79000000007 |        26 | Модель_26 | SN-00026
+         8 | Клиент_8  | +79000000008 |         8 | Модель_8  | SN-00008
+         8 | Клиент_8  | +79000000008 |        27 | Модель_27 | SN-00027
+         9 | Клиент_9  | +79000000009 |         9 | Модель_9  | SN-00009
+         9 | Клиент_9  | +79000000009 |        28 | Модель_28 | SN-00028
+(30 rows)
 
---- Q04: Все клиенты с количеством заказов ---
-client_id | full_name | total_orders
-1         | Клиент_1  | 3
-2         | Клиент_2  | 3
-3         | Клиент_3  | 2
-...
-20        | Клиент_20 | 0
-(20 rows)
-
---- Q05: Стоимость каждого заказа ---
-order_id | total_cost
-1        | 7500.00
-2        | 4300.00
-3        | 6500.00
-...
+SELECT o.order_id, c.full_name AS client_name,
+       d.model AS device_model, e.full_name AS employee_name, o.status
+FROM orders o
+JOIN devices d ON o.device_id = d.device_id
+JOIN clients c ON d.client_id = c.client_id
+LEFT JOIN employees e ON o.employee_id = e.employee_id;
+ order_id | client_name | device_model |      employee_name       |   status    
+----------+-------------+--------------+--------------------------+-------------
+        1 | Клиент_1    | Модель_1     | Петров Петр Петрович     | in_progress
+        2 | Клиент_2    | Модель_2     | Сидоров Сидор Сидорович  | accepted
+        3 | Клиент_3    | Модель_3     | Смирнова Анна Викторовна | cancelled
+        4 | Клиент_4    | Модель_4     | Иванов Иван Иванович     | completed
+        5 | Клиент_5    | Модель_5     | Смирнова Анна Викторовна | in_progress
+        6 | Клиент_6    | Модель_6     | Сидоров Сидор Сидорович  | accepted
+        7 | Клиент_7    | Модель_7     | Смирнова Анна Викторовна | cancelled
+        8 | Клиент_8    | Модель_8     | Иванов Иван Иванович     | completed
+        9 | Клиент_9    | Модель_9     | Петров Петр Петрович     | in_progress
+       10 | Клиент_10   | Модель_10    | Смирнова Анна Викторовна | accepted
+       11 | Клиент_11   | Модель_11    | Смирнова Анна Викторовна | cancelled
+       12 | Клиент_12   | Модель_12    | Иванов Иван Иванович     | completed
+       13 | Клиент_13   | Модель_13    | Петров Петр Петрович     | in_progress
+       14 | Клиент_14   | Модель_14    | Сидоров Сидор Сидорович  | accepted
+       15 | Клиент_15   | Модель_15    | Смирнова Анна Викторовна | cancelled
+       16 | Клиент_16   | Модель_16    | Иванов Иван Иванович     | completed
+       17 | Клиент_17   | Модель_17    | Петров Петр Петрович     | in_progress
+       18 | Клиент_18   | Модель_18    | Сидоров Сидор Сидорович  | accepted
+       19 | Клиент_19   | Модель_19    | Смирнова Анна Викторовна | cancelled
+       20 | Клиент_1    | Модель_20    | Смирнова Анна Викторовна | completed
+       21 | Клиент_2    | Модель_21    | Петров Петр Петрович     | in_progress
+       22 | Клиент_3    | Модель_22    | Сидоров Сидор Сидорович  | accepted
+       23 | Клиент_4    | Модель_23    | Смирнова Анна Викторовна | cancelled
+       24 | Клиент_5    | Модель_24    | Иванов Иван Иванович     | completed
+       25 | Клиент_6    | Модель_25    | Смирнова Анна Викторовна | in_progress
+       26 | Клиент_7    | Модель_26    | Сидоров Сидор Сидорович  | accepted
+       27 | Клиент_8    | Модель_27    | Смирнова Анна Викторовна | cancelled
+       28 | Клиент_9    | Модель_28    | Иванов Иван Иванович     | completed
+       29 | Клиент_10   | Модель_29    | Петров Петр Петрович     | in_progress
+       30 | Клиент_1    | Модель_1     | Смирнова Анна Викторовна | accepted
+       31 | Клиент_2    | Модель_2     | Смирнова Анна Викторовна | cancelled
+       32 | Клиент_3    | Модель_3     | Иванов Иван Иванович     | completed
+       33 | Клиент_4    | Модель_4     | Петров Петр Петрович     | in_progress
+       34 | Клиент_5    | Модель_5     | Сидоров Сидор Сидорович  | accepted
+       35 | Клиент_6    | Модель_6     | Смирнова Анна Викторовна | cancelled
+       36 | Клиент_7    | Модель_7     | Иванов Иван Иванович     | completed
+       37 | Клиент_8    | Модель_8     | Петров Петр Петрович     | in_progress
+       38 | Клиент_9    | Модель_9     | Сидоров Сидор Сидорович  | accepted
+       39 | Клиент_10   | Модель_10    | Смирнова Анна Викторовна | cancelled
+       40 | Клиент_11   | Модель_11    | Смирнова Анна Викторовна | completed
+       41 | Клиент_12   | Модель_12    | Петров Петр Петрович     | in_progress
+       42 | Клиент_13   | Модель_13    | Сидоров Сидор Сидорович  | accepted
+       43 | Клиент_14   | Модель_14    | Смирнова Анна Викторовна | cancelled
+       44 | Клиент_15   | Модель_15    | Иванов Иван Иванович     | completed
+       45 | Клиент_16   | Модель_16    | Смирнова Анна Викторовна | in_progress
+       46 | Клиент_17   | Модель_17    | Сидоров Сидор Сидорович  | accepted
+       47 | Клиент_18   | Модель_18    | Смирнова Анна Викторовна | cancelled
+       48 | Клиент_19   | Модель_19    | Иванов Иван Иванович     | completed
+       49 | Клиент_1    | Модель_20    | Петров Петр Петрович     | in_progress
+       50 | Клиент_2    | Модель_21    | Смирнова Анна Викторовна | accepted
 (50 rows)
 
---- Q06: Сотрудники с >= 3 завершёнными заказами ---
-employee_id | full_name              | completed_orders_count
-1           | Иванов Иван Иванович   | 5
-2           | Петров Петр Петрович   | 4
-(2 rows)
+SELECT c.client_id, c.full_name,
+       COUNT(DISTINCT o.order_id) AS total_orders
+FROM clients c
+LEFT JOIN devices d ON c.client_id = d.client_id
+LEFT JOIN orders o ON d.device_id = o.device_id
+GROUP BY c.client_id, c.full_name
+ORDER BY total_orders DESC;
+ client_id | full_name | total_orders 
+-----------+-----------+--------------
+         1 | Клиент_1  |            4
+         2 | Клиент_2  |            4
+         3 | Клиент_3  |            3
+         4 | Клиент_4  |            3
+         5 | Клиент_5  |            3
+         6 | Клиент_6  |            3
+         7 | Клиент_7  |            3
+         8 | Клиент_8  |            3
+         9 | Клиент_9  |            3
+        10 | Клиент_10 |            3
+        11 | Клиент_11 |            2
+        12 | Клиент_12 |            2
+        13 | Клиент_13 |            2
+        14 | Клиент_14 |            2
+        15 | Клиент_15 |            2
+        16 | Клиент_16 |            2
+        17 | Клиент_17 |            2
+        18 | Клиент_18 |            2
+        19 | Клиент_19 |            2
+        20 | Клиент_20 |            0
+(20 rows)
 
---- Q07: Заказы со стоимостью выше средней ---
-order_id | total_cost
-1        | 7500.00
-5        | 9000.00
-...
-(28 rows)
+SELECT o.order_id, SUM(oi.quantity * oi.price_at_order) AS total_cost
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+GROUP BY o.order_id
+ORDER BY total_cost DESC;
+ order_id | total_cost 
+----------+------------
+       30 |   13000.00
+       20 |   13000.00
+       10 |   13000.00
+       50 |   13000.00
+       40 |   13000.00
+       21 |    9500.00
+        1 |    9500.00
+       11 |    9500.00
+       31 |    9500.00
+       41 |    9500.00
+       46 |    9000.00
+       36 |    9000.00
+       26 |    9000.00
+       16 |    9000.00
+        6 |    9000.00
+       44 |    8500.00
+       24 |    8500.00
+        4 |    8500.00
+       14 |    8500.00
+       34 |    8500.00
+       17 |    6800.00
+       47 |    6800.00
+       27 |    6800.00
+        7 |    6800.00
+       37 |    6800.00
+       45 |    5900.00
+       35 |    5900.00
+       25 |    5900.00
+       15 |    5900.00
+        5 |    5900.00
+       23 |    5600.00
+        3 |    5600.00
+       43 |    5600.00
+       13 |    5600.00
+       33 |    5600.00
+        2 |    5500.00
+       42 |    5500.00
+       22 |    5500.00
+       32 |    5500.00
+       12 |    5500.00
+       39 |    5200.00
+        9 |    5200.00
+       29 |    5200.00
+       19 |    5200.00
+       49 |    5200.00
+       18 |    2000.00
+       48 |    2000.00
+       28 |    2000.00
+        8 |    2000.00
+       38 |    2000.00
+(50 rows)
 
---- Q08: Просроченные незавершённые заказы ---
-order_id | planned_completion_date | status
-50       | 2026-12-10              | accepted
+SELECT e.employee_id, e.full_name,
+       COUNT(o.order_id) AS completed_orders_count
+FROM employees e
+JOIN orders o ON e.employee_id = o.employee_id
+WHERE o.status = 'completed'
+GROUP BY e.employee_id, e.full_name
+HAVING COUNT(o.order_id) >= 3;
+ employee_id |      full_name       | completed_orders_count 
+-------------+----------------------+------------------------
+           1 | Иванов Иван Иванович |                     10
 (1 row)
 
---- Q09: Топ-5 наиболее востребованных услуг ---
-service_name          | total_quantity_sold
-Замена экрана          | 15
-Чистка от пыли         | 12
-Замена аккумулятора    | 10
-Диагностика            | 9
-Замена термопасты      | 7
+WITH OrderCosts AS (
+    SELECT order_id, SUM(quantity * price_at_order) AS total_cost
+    FROM order_items
+    GROUP BY order_id
+)
+SELECT order_id, total_cost
+FROM OrderCosts
+WHERE total_cost > (SELECT AVG(total_cost) FROM OrderCosts);
+ order_id | total_cost 
+----------+------------
+       44 |    8500.00
+       11 |    9500.00
+       40 |   13000.00
+       26 |    9000.00
+       30 |   13000.00
+       21 |    9500.00
+        4 |    8500.00
+       34 |    8500.00
+       10 |   13000.00
+        6 |    9000.00
+       36 |    9000.00
+       31 |    9500.00
+       50 |   13000.00
+       14 |    8500.00
+       16 |    9000.00
+       41 |    9500.00
+       46 |    9000.00
+       24 |    8500.00
+       20 |   13000.00
+        1 |    9500.00
+(20 rows)
+
+SELECT order_id, planned_completion_date, status
+FROM orders
+WHERE planned_completion_date < CURRENT_DATE
+  AND status IN ('accepted', 'in_progress');
+ order_id | planned_completion_date |   status    
+----------+-------------------------+-------------
+        1 | 2026-12-08              | in_progress
+        2 | 2026-12-06              | accepted
+        5 | 2026-11-30              | in_progress
+        6 | 2026-11-28              | accepted
+        9 | 2026-11-22              | in_progress
+       10 | 2026-11-20              | accepted
+       13 | 2026-11-14              | in_progress
+       14 | 2026-11-12              | accepted
+       17 | 2026-11-06              | in_progress
+       18 | 2026-11-04              | accepted
+       21 | 2026-10-29              | in_progress
+       22 | 2026-10-27              | accepted
+       25 | 2026-10-21              | in_progress
+       26 | 2026-10-19              | accepted
+       29 | 2026-10-13              | in_progress
+       30 | 2026-10-11              | accepted
+       33 | 2026-10-05              | in_progress
+       34 | 2026-10-03              | accepted
+       37 | 2026-09-27              | in_progress
+       38 | 2026-09-25              | accepted
+       41 | 2026-09-19              | in_progress
+       42 | 2026-09-17              | accepted
+       45 | 2026-09-11              | in_progress
+       46 | 2026-09-09              | accepted
+       49 | 2026-09-03              | in_progress
+       50 | 2026-09-01              | accepted
+(26 rows)
+
+SELECT s.service_name, SUM(oi.quantity) AS total_quantity_sold
+FROM services s
+JOIN order_items oi ON s.service_id = oi.service_id
+GROUP BY s.service_name
+ORDER BY total_quantity_sold DESC
+LIMIT 5;
+      service_name      | total_quantity_sold 
+------------------------+---------------------
+ Замена термопасты      |                  15
+ Переустановка ОС       |                  15
+ Замена разъема питания |                  15
+ Замена клавиатуры      |                  15
+ Замена аккумулятора    |                  15
 (5 rows)
 
---- Q10: Сводка по заказам за месяц ---
-total_orders | accepted | in_progress | completed | cancelled | completed_revenue
-20           | 5        | 5           | 8         | 2         | 31000.00
+WITH month_orders AS (
+    SELECT o.order_id, o.status,
+           COALESCE(SUM(oi.quantity * oi.price_at_order), 0) AS order_total
+    FROM orders o
+    LEFT JOIN order_items oi ON oi.order_id = o.order_id
+    WHERE o.receive_date >= '2026-11-01' AND o.receive_date < '2026-12-01'
+    GROUP BY o.order_id, o.status
+)
+SELECT COUNT(*) AS total_orders,
+       COUNT(*) FILTER (WHERE status = 'accepted') AS accepted,
+       COUNT(*) FILTER (WHERE status = 'in_progress') AS in_progress,
+       COUNT(*) FILTER (WHERE status = 'completed') AS completed,
+       COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled,
+       COALESCE(SUM(order_total) FILTER (WHERE status = 'completed'), 0) AS completed_revenue
+FROM month_orders;
+ total_orders | accepted | in_progress | completed | cancelled | completed_revenue 
+--------------+----------+-------------+-----------+-----------+-------------------
+           15 |        4 |           4 |         4 |         3 |          25000.00
 (1 row)
+
