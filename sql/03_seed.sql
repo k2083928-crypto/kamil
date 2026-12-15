@@ -1,6 +1,8 @@
+BEGIN;
 
 SET search_path TO service_center;
 
+-- 1. Сотрудники (5)
 INSERT INTO employees (full_name, position) VALUES
 ('Иванов Иван Иванович', 'Старший мастер'),
 ('Петров Петр Петрович', 'Мастер'),
@@ -8,6 +10,7 @@ INSERT INTO employees (full_name, position) VALUES
 ('Смирнова Анна Викторовна', 'Приемщик'),
 ('Кузнецов Алексей Олегович', 'Инженер');
 
+-- 2. Клиенты (20)
 INSERT INTO clients (full_name, phone, email) 
 SELECT 
     'Клиент_' || i, 
@@ -15,7 +18,7 @@ SELECT
     'client' || i || '@mail.ru'
 FROM generate_series(1, 20) AS i;
 
-
+-- 3. Услуги (10)
 INSERT INTO services (service_name, current_price) VALUES
 ('Замена экрана', 5000.00),
 ('Замена аккумулятора', 2500.00),
@@ -28,7 +31,7 @@ INSERT INTO services (service_name, current_price) VALUES
 ('Диагностика', 500.00),
 ('Замена термопасты', 1200.00);
 
-
+-- 4. Устройства (30)
 INSERT INTO devices (client_id, model, serial_number)
 SELECT 
     (i % 20) + 1, 
@@ -36,6 +39,7 @@ SELECT
     'SN-' || LPAD(i::text, 5, '0')
 FROM generate_series(1, 30) AS i;
 
+-- 5. Заказы (50)
 INSERT INTO orders (device_id, employee_id, receive_date, planned_completion_date, actual_completion_date, status)
 SELECT 
     (i % 30) + 1, 
@@ -54,7 +58,7 @@ SELECT
     END
 FROM generate_series(1, 50) AS i;
 
-
+-- 6. Позиции заказов (100+)
 INSERT INTO order_items (order_id, service_id, quantity, price_at_order)
 SELECT 
     o.order_id,
@@ -74,5 +78,8 @@ FROM orders o
 JOIN services s ON s.service_id = ((o.order_id + 1) % 10) + 1
 WHERE o.order_id % 2 = 0;
 
+-- 7. Просроченный заказ (для проверки Q08): статус accepted, плановая дата в прошлом
 INSERT INTO orders (device_id, employee_id, receive_date, planned_completion_date, status)
 VALUES (1, 1, CURRENT_DATE - 10, CURRENT_DATE - 5, 'accepted');
+
+COMMIT;

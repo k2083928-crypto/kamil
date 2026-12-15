@@ -1,4 +1,3 @@
-\c verdiev_service_center
 CREATE SCHEMA IF NOT EXISTS service_center;
 SET search_path TO service_center;
 
@@ -37,8 +36,10 @@ CREATE TABLE orders (
     actual_completion_date DATE,
     status VARCHAR(20) NOT NULL DEFAULT 'accepted' 
         CHECK (status IN ('accepted', 'in_progress', 'completed', 'cancelled')),
-    CHECK (planned_completion_date >= receive_date),
-    CHECK (actual_completion_date >= receive_date)
+    CHECK (planned_completion_date IS NULL OR planned_completion_date >= receive_date),
+    CHECK (actual_completion_date IS NULL OR actual_completion_date >= receive_date),
+    CONSTRAINT chk_orders_completed
+        CHECK ((status = 'completed') = (actual_completion_date IS NOT NULL))
 );
 
 CREATE TABLE order_items (
